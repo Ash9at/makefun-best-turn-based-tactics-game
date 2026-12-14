@@ -1,4 +1,4 @@
-// AEGIS FORGE data: the forge pools. A unit build is class x weapon x trait = 8 x 6 x 5 = 240 builds.
+// AEGIS FORGE data: the forge pools. A unit build is class x weapon x trait = 8 x 8 x 8 = 512 builds.
 export const CLASSES = [
   { id:'vanguard',  name:'Vanguard',   glyph:'V', color:'#e8b34b', hp:34, atk:9,  def:4, mov:4, ability:'shieldwall', role:'front line anchor' },
   { id:'lancer',    name:'Lancer',     glyph:'L', color:'#7fd08a', hp:30, atk:10, def:3, mov:5, ability:'pierce',     role:'long reach striker' },
@@ -16,6 +16,8 @@ export const WEAPONS = [
   { id:'tome',     name:'Tome',     atk:3, minR:1, maxR:2, hit:75 },
   { id:'mace',     name:'Mace',     atk:4, minR:1, maxR:1, hit:70 },
   { id:'crossbow', name:'Crossbow', atk:1, minR:2, maxR:3, hit:85 },
+  { id:'axe',      name:'Axe',      atk:5, minR:1, maxR:1, hit:65 },
+  { id:'dagger',   name:'Dagger',   atk:1, minR:1, maxR:1, hit:95 },
 ];
 export const TRAITS = [
   { id:'swift',  name:'Swift',  desc:'+1 Move' },
@@ -23,6 +25,9 @@ export const TRAITS = [
   { id:'keen',   name:'Keen',   desc:'+10 Hit' },
   { id:'focus',  name:'Focus',  desc:'+2 Atk' },
   { id:'warded', name:'Warded', desc:'+2 Def' },
+  { id:'lucky',  name:'Lucky',  desc:'+8 Hit, +3 HP' },
+  { id:'ironhide', name:'Ironhide', desc:'+4 HP, +2 Def' },
+  { id:'deadeye', name:'Deadeye', desc:'+1 Atk, +6 Hit' },
 ];
 export const ABILITIES = {
   shieldwall:  { name:'Shield Wall',  cd:3, mode:'self',  desc:'+6 Def until your next turn' },
@@ -41,8 +46,10 @@ export const TERRAINS = {
   water:   { name:'Water',   cost:Infinity, def:0, avoid:0, color:'#274b63', desc:'impassable' },
   ruins:   { name:'Ruins',   cost:2, def:3, avoid:0,  color:'#55505e', desc:'+3 Def cover' },
   crystal: { name:'Crystal', cost:1, def:0, avoid:0,  color:'#3e6b6b', desc:'start a turn here: ability recharges, +3 HP' },
+  marsh:   { name:'Marsh',   cost:3, def:1, avoid:5,  color:'#4f4d26', desc:'heavy going: cost 3, +1 Def' },
+  fort:    { name:'Fort',    cost:1, def:4, avoid:10, color:'#6e4530', desc:'+4 Def, attackers -10 Hit' },
 };
-export const MAP_COUNT = 24;
+export const MAP_COUNT = 36;
 export const GRID_W = 12;
 export const GRID_H = 9;
 export function totalBuilds() { return CLASSES.length * WEAPONS.length * TRAITS.length; }
@@ -53,11 +60,11 @@ export function forgeUnit(clsId, wpnId, traitId, side, level) {
   const u = {
     cls: c, wpn: w, trait: t, side, level: level || 0,
     name: c.name, glyph: c.glyph, color: c.color,
-    maxHp: c.hp + (t.id === 'sturdy' ? 6 : 0) + (level || 0) * 2,
-    atk: c.atk + w.atk + (t.id === 'focus' ? 2 : 0) + Math.floor((level || 0) / 2),
-    def: c.def + (t.id === 'sturdy' ? 1 : 0) + (t.id === 'warded' ? 2 : 0),
+    maxHp: c.hp + (t.id === 'sturdy' ? 6 : 0) + (t.id === 'lucky' ? 3 : 0) + (t.id === 'ironhide' ? 4 : 0) + (level || 0) * 2,
+    atk: c.atk + w.atk + (t.id === 'focus' ? 2 : 0) + (t.id === 'deadeye' ? 1 : 0) + Math.floor((level || 0) / 2),
+    def: c.def + (t.id === 'sturdy' ? 1 : 0) + (t.id === 'warded' ? 2 : 0) + (t.id === 'ironhide' ? 2 : 0),
     mov: c.mov + (t.id === 'swift' ? 1 : 0),
-    hitBonus: (t.id === 'keen' ? 10 : 0),
+    hitBonus: (t.id === 'keen' ? 10 : 0) + (t.id === 'lucky' ? 8 : 0) + (t.id === 'deadeye' ? 6 : 0),
     minR: w.minR, maxR: w.maxR, baseHit: w.hit,
     ability: c.ability, cdLeft: 0, defBuff: 0, defBuffTurns: 0,
     x: 0, y: 0, acted: false, moved: false, alive: true,

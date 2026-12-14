@@ -45,9 +45,10 @@ function renderTitle() {
   box(0, 0, 1280, 720, '#10141d');
   text('AEGIS FORGE', 48, 30, 54, '#e8b34b', 'left', true);
   text('Every soldier is forged, never picked.', 50, 96, 22, '#c9d4e8');
-  text(`${totalBuilds()} unit builds = 8 classes x 6 weapons x 5 traits  |  ${MAP_COUNT} procedural maps  |  8 abilities  |  6 terrains`, 50, 132, 19, '#8ec9e8', 'left', true);
-  text('Forge a squad of five from the full pool, then fight a 24-map campaign. Every strike shows its full', 50, 162, 16, '#aab4c4');
+  text(`${totalBuilds()} unit builds = 8 classes x 8 weapons x 8 traits  |  ${MAP_COUNT} procedural maps  |  8 abilities  |  8 terrains  |  6 boss maps`, 50, 132, 19, '#8ec9e8', 'left', true);
+  text(`Forge a squad of five from the full pool, then fight a ${MAP_COUNT}-map campaign. Every strike shows its full`, 50, 162, 16, '#aab4c4');
   text('damage forecast first: damage, hit chance and the counter that comes back. Terrain changes the plan.', 50, 184, 16, '#aab4c4');
+  text('8 terrains: Plain · Forest · Hill · Water · Ruins · Crystal · Marsh · Fort — each one bends movement, defence or hit chance.', 50, 206, 13, '#7e8aa0');
   // class roster strip
   CLASSES.forEach((c, i) => {
     const x = 50 + i * 148;
@@ -76,24 +77,23 @@ function renderTitle() {
     });
     text(`HP ${u.maxHp}  ATK ${u.atk}  DEF ${u.def}  MOV ${u.mov}  RNG ${u.minR}-${u.maxR}  ${ABILITIES[u.ability].name}`, 830, y + 15, 15, '#c9d4e8');
   });
-  button(440, 640, 400, 56, 'TO THE CAMPAIGN — 24 MAPS', () => { screen = 'campaign'; }, true);
+  button(440, 640, 400, 56, `TO THE CAMPAIGN — ${MAP_COUNT} MAPS`, () => { screen = 'campaign'; }, true);
 }
 
 // ---------- campaign ----------
 function renderCampaign() {
   box(0, 0, 1280, 720, '#10141d');
-  text('THE CAMPAIGN — 24 PROCEDURAL MAPS', 48, 30, 34, '#e8b34b', 'left', true);
-  text(`Maps cleared: ${cleared} / ${MAP_COUNT}. Every map is generated from its seed: terrain, enemy force and boss every 6th map.`, 50, 78, 16, '#aab4c4');
+  text(`THE CAMPAIGN — ${MAP_COUNT} PROCEDURAL MAPS`, 48, 30, 34, '#e8b34b', 'left', true);
+  text(`Maps cleared: ${cleared} / ${MAP_COUNT}. Every map is generated from its seed: terrain, enemy force and a Forge Tyrant boss every 6th map (6 boss maps).`, 50, 78, 16, '#aab4c4');
   for (let i = 0; i < MAP_COUNT; i++) {
     const col = i % 6, row = Math.floor(i / 6);
-    const x = 50 + col * 200, y = 130 + row * 118, w = 184, h = 102;
+    const x = 50 + col * 200, y = 112 + row * 86, w = 184, h = 74;
     const m = generateMap(i);
     const locked = i > cleared, done = i < cleared;
     box(x, y, w, h, done ? '#1d2b1d' : locked ? '#12151d' : '#1a2233', isBossMap(i) ? '#e85a6b' : '#5a6a82');
-    text(`MAP ${i + 1}${isBossMap(i) ? ' — BOSS' : ''}`, x + 12, y + 10, 15, isBossMap(i) ? '#e85a6b' : '#e8b34b', 'left', true);
-    text(m.name, x + 12, y + 34, 14, '#f0ead6');
-    text(`${m.enemies.length} foes, seed ${m.seed}`, x + 12, y + 58, 12, '#9fb2cc');
-    text(done ? 'CLEARED' : locked ? 'locked' : 'CLICK TO FIGHT', x + 12, y + 78, 12, done ? '#7fd08a' : '#7e8aa0', 'left', true);
+    text(`MAP ${i + 1}${isBossMap(i) ? ' — BOSS' : ''}`, x + 12, y + 8, 14, isBossMap(i) ? '#e85a6b' : '#e8b34b', 'left', true);
+    text(m.name, x + 12, y + 28, 13, '#f0ead6');
+    text(`${m.enemies.length} foes, seed ${m.seed} · ${done ? 'CLEARED' : locked ? 'locked' : 'CLICK TO FIGHT'}`, x + 12, y + 50, 11, done ? '#7fd08a' : '#9fb2cc');
     if (!locked) on(x, y, w, h, () => startBattle(i));
   }
   button(50, 640, 260, 48, '< BACK TO FORGE', () => { screen = 'title'; });
@@ -139,11 +139,14 @@ function renderBattle() {
     const { x: px, y: py } = tileXY(x, y);
     const t = TERRAINS[b.grid[y][x]];
     box(px, py, TILE - 2, TILE - 2, t.color, '#0b0e14');
-    if (b.grid[y][x] === 'forest') { text('^^', px + 27, py + 18, 16, '#3f7a46', 'center'); }
-    if (b.grid[y][x] === 'hill') { text('/\\', px + 27, py + 18, 14, '#a68d5a', 'center'); }
+    if ((x + y) % 2 === 0) { g.fillStyle = 'rgba(255,255,255,0.045)'; g.fillRect(px, py, TILE - 2, TILE - 2); }
+    if (b.grid[y][x] === 'forest') { text('^^', px + 27, py + 18, 16, '#57a862', 'center', true); }
+    if (b.grid[y][x] === 'hill') { text('/\\', px + 27, py + 18, 14, '#d8b878', 'center', true); }
     if (b.grid[y][x] === 'crystal') { text('*', px + 27, py + 14, 22, '#7fe8e0', 'center', true); }
-    if (b.grid[y][x] === 'ruins') { text('#', px + 27, py + 17, 16, '#8a8496', 'center'); }
-    if (b.grid[y][x] === 'water') { text('~', px + 27, py + 17, 18, '#4a7fa5', 'center'); }
+    if (b.grid[y][x] === 'ruins') { text('#', px + 27, py + 17, 16, '#b0a8c0', 'center', true); }
+    if (b.grid[y][x] === 'water') { text('~', px + 27, py + 17, 18, '#6fb3dd', 'center', true); }
+    if (b.grid[y][x] === 'marsh') { text('w', px + 27, py + 17, 16, '#a8a860', 'center', true); }
+    if (b.grid[y][x] === 'fort') { text('F', px + 27, py + 17, 16, '#e8a05a', 'center', true); }
     if (sel && b.reach && b.reach.has(x + ',' + y) && !sel.moved) { g.fillStyle = 'rgba(110,180,255,0.35)'; g.fillRect(px, py, TILE - 2, TILE - 2); }
     if (sel && !sel.acted) {
       const occ = unitAt(b.units, x, y);
@@ -154,7 +157,9 @@ function renderBattle() {
   for (const u of b.units) {
     if (!u.alive) continue;
     const { x: px, y: py } = tileXY(u.x, u.y);
+    g.fillStyle = 'rgba(0,0,0,0.4)'; g.beginPath(); g.ellipse(px + 27, py + 42, 16, 5, 0, 0, 7); g.fill();
     g.fillStyle = u.color; g.beginPath(); g.arc(px + 26, py + 24, 17, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1.5; g.beginPath(); g.arc(px + 26, py + 24, 17, 0, 7); g.stroke();
     if (u.side === 'enemy') { g.strokeStyle = '#e85a6b'; g.lineWidth = u.isBoss ? 3.5 : 2; g.beginPath(); g.arc(px + 26, py + 24, 19, 0, 7); g.stroke(); }
     text(u.glyph, px + 26, py + 15, 17, '#10141d', 'center', true);
     if (sel === u) { g.strokeStyle = '#ffd75e'; g.lineWidth = 3; g.beginPath(); g.arc(px + 26, py + 24, 20, 0, 7); g.stroke(); }
@@ -177,7 +182,7 @@ function renderPanel() {
     text('Blue tiles = movement range. Red frames = enemies in weapon range.', x + 18, 140, 14, '#8b96ab');
     text('Click an enemy in range to see the full forecast, click again to strike.', x + 18, 162, 14, '#8b96ab');
     text('Terrain: Forest +2 Def / -15 enemy Hit · Hill +2 dmg / +10 Hit', x + 18, 196, 14, '#9fb2cc');
-    text('Ruins +3 Def · Crystal recharges ability · Water blocks movement', x + 18, 218, 14, '#9fb2cc');
+    text('Ruins +3 Def · Fort +4 Def · Marsh cost 3 · Crystal recharges ability', x + 18, 218, 14, '#9fb2cc');
     text('SQUAD', x + 18, 252, 15, '#e8b34b', 'left', true);
     players().forEach((u, i) => text(`${u.glyph} ${buildLabel(u)} — HP ${u.hp}/${u.maxHp}${u.alive ? '' : '  FALLEN'}`, x + 18, 278 + i * 22, 14, u.alive ? '#e8e4d8' : '#666'));
   } else {
@@ -315,10 +320,10 @@ function renderResult() {
   box(0, 0, 1280, 720, '#10141d');
   text(s.win ? 'MAP CLEARED' : 'SQUAD FALLEN', 640, 90, 52, s.win ? '#7fd08a' : '#e85a6b', 'center', true);
   text(`Map ${s.mapIdx + 1}: ${s.name}`, 640, 165, 24, '#f0ead6', 'center');
-  text(`Turns taken: ${s.turns}`, 640, 230, 20, '#c9d4e8', 'center');
-  text(`Damage dealt: ${s.dmgDealt}   ·   Damage taken: ${s.dmgTaken}   ·   Foes felled: ${s.kills}`, 640, 268, 20, '#c9d4e8', 'center');
-  text(`Soldiers standing: ${s.standing} / 5`, 640, 306, 20, '#c9d4e8', 'center');
+  const stats = [['TURNS', s.turns], ['DAMAGE DEALT', s.dmgDealt], ['DAMAGE TAKEN', s.dmgTaken], ['FOES FELLED', s.kills], ['STANDING', s.standing + ' / 5']];
+  stats.forEach((st, i) => { const x = 140 + i * 205; box(x, 225, 185, 92, '#141a26', '#e8b34b'); text(st[0], x + 92, 240, 13, '#8ec9e8', 'center', true); text(String(st[1]), x + 92, 262, 30, '#f0ead6', 'center', true); });
   text(`Campaign progress: ${cleared} / ${MAP_COUNT} maps cleared — ${totalBuilds()} builds in the forge pool`, 640, 344, 18, '#8ec9e8', 'center');
+  box(340, 372, 600, 14, '#141a26', '#39445a'); g.fillStyle = '#7fd08a'; g.fillRect(342, 374, 596 * Math.min(1, cleared / MAP_COUNT), 10);
   if (s.win && s.mapIdx + 1 < MAP_COUNT) button(340, 420, 280, 54, 'NEXT MAP >>', () => startBattle(s.mapIdx + 1), true);
   button(660, 420, 280, 54, 'CAMPAIGN MAP', () => { screen = 'campaign'; });
   if (!s.win) button(340, 420, 280, 54, 'RETRY MAP', () => startBattle(s.mapIdx), true);
@@ -386,15 +391,15 @@ function render() {
 function runSelfTest() {
   const results = [];
   const t = (name, ok) => results.push({ name, ok: !!ok });
-  t('240 builds = 8 classes x 6 weapons x 5 traits', totalBuilds() === 240 && CLASSES.length === 8 && WEAPONS.length === 6 && TRAITS.length === 5);
+  t('512 builds = 8 classes x 8 weapons x 8 traits', totalBuilds() === 512 && CLASSES.length === 8 && WEAPONS.length === 8 && TRAITS.length === 8);
   const keys = new Set();
   for (const c of CLASSES) for (const w of WEAPONS) for (const tr of TRAITS) keys.add(c.id + '/' + w.id + '/' + tr.id);
-  t('all 240 forge combinations are distinct', keys.size === 240);
+  t('all 512 forge combinations are distinct', keys.size === 512);
   t('8 abilities, one per class, all defined', CLASSES.every(c => ABILITIES[c.ability]) && Object.keys(ABILITIES).length === 8);
-  t('6 terrains defined', Object.keys(TERRAINS).length === 6);
+  t('8 terrains defined', Object.keys(TERRAINS).length === 8);
   let mapsOk = true, bossOk = true;
   for (let i = 0; i < MAP_COUNT; i++) { const m = generateMap(i); if (m.enemies.length < 4) mapsOk = false; if (isBossMap(i) && !m.enemies.some(e => e.isBoss)) bossOk = false; }
-  t('24 procedural maps each field an enemy force', mapsOk);
+  t('36 procedural maps each field an enemy force', mapsOk);
   t('boss maps (every 6th) field a Forge Tyrant', bossOk);
   const m0 = generateMap(0);
   const probe = forgeUnit('vanguard', 'blade', 'sturdy', 'player', 0); probe.x = 0; probe.y = 4;
@@ -439,7 +444,7 @@ if (params.get('selftest') === '1') {
 } else if (shot === 'campaign') {
   cleared = 7; screen = 'campaign'; render();
 } else if (shot === 'battle') {
-  startBattle(2);
+  startBattle(5);
   const b = battle;
   b.turn = 3;
   const p = players();
@@ -452,7 +457,8 @@ if (params.get('selftest') === '1') {
   b.selected = p[0]; b.reach = reachableTiles(p[0], b.grid, b.units); b.hover = { x: es[0].x, y: es[0].y };
   b.dmgDealt = 47; b.dmgTaken = 19; b.kills = 1;
   b.log = ['Lancer hits Sapper for 11 (forecast 11 at 85%).', 'Arcanist moves to Hill.', 'Turn 3: your move.'];
-  if (!es.some(e => !e.alive)) { es[es.length - 1].alive = false; es[es.length - 1].hp = 0; }
+  if (!es.some(e => !e.alive)) { const fallen = [...es].reverse().find(e => !e.isBoss); fallen.alive = false; fallen.hp = 0; }
+  const boss = es.find(e => e.isBoss); if (boss) { boss.x = 9; boss.y = 4; }
   render();
 } else if (shot === 'end') {
   cleared = 3;
